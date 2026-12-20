@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ИК-пульт</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#0e1115;--body1:#2a3038;--body2:#1a1f25;--key:#323a44;--key-hi:#46515f;--text:#ece8df;--dim:#8b95a1;--ir:#ff3b30;--amber:#f2b230;--ok:#3ecf8e;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:radial-gradient(120% 60% at 50% 0,#1b222b,var(--bg));color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{padding:18px 16px 28px}
+.remote{max-width:360px;margin:0 auto;padding:16px 18px 22px;border-radius:44px;background:linear-gradient(170deg,var(--body1),var(--body2));box-shadow:inset 0 1px 0 #ffffff1f,inset 0 -2px 6px #0008,0 24px 50px #000a}
+.win{position:relative;width:130px;height:16px;margin:2px auto 14px;border-radius:9px;background:linear-gradient(#3a0a0a,#1b0404);box-shadow:inset 0 1px 3px #000}
+.win::after{content:"";position:absolute;inset:-6px -14px;border-radius:50%;background:radial-gradient(closest-side,var(--ir),transparent);opacity:0;pointer-events:none}
+.win.fire::after{animation:blast .45s ease-out}
+@keyframes blast{0%{opacity:.95;transform:scale(.6)}100%{opacity:0;transform:scale(1.7)}}
+.info{text-align:center;margin-bottom:12px}
+.info b{display:block;font-size:20px}
+.info span{font-size:13px;color:var(--dim)}
+.pill{display:block;width:100%;margin-top:10px;padding:11px;border:0;border-radius:14px;background:var(--key);color:var(--text);font:inherit}
+.pill:active{background:var(--key-hi)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.k{height:54px;border:0;border-radius:16px;background:linear-gradient(var(--key-hi),var(--key));box-shadow:0 2px 0 #0007,inset 0 1px 0 #ffffff22;color:var(--text);font:inherit;font-size:20px;touch-action:manipulation}
+.k:active{transform:translateY(2px);box-shadow:none}
+.k.off{opacity:.3}
+.power{background:linear-gradient(#e2574b,#b93328)}
+.pad{position:relative;width:236px;height:236px;margin:20px auto 10px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#3a434e,#242a31);box-shadow:inset 0 2px 8px #000a,0 1px 0 #ffffff18}
+.pad .k{position:absolute;width:74px;height:74px;border-radius:50%;background:none;box-shadow:none}
+.pad .k:active{background:var(--key-hi);transform:none}
+.u{top:4px;left:81px}.d{bottom:4px;left:81px}.l{left:4px;top:81px}.r{right:4px;top:81px}
+.pad .c{top:78px;left:78px;width:80px;height:80px;background:radial-gradient(circle at 40% 30%,#ffd36a,var(--amber));color:#2a1c00;font-weight:700;box-shadow:0 3px 8px #0009}
+.pad .c:active{background:#ffd36a}
+.mid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.rock{display:grid;grid-template-rows:54px 24px 54px;border-radius:30px;background:#242a31;box-shadow:inset 0 2px 6px #000a;text-align:center}
+.rock .k{background:none;box-shadow:none;border-radius:0}
+.rock .k:active{background:var(--key-hi);transform:none}
+.rock span{align-self:center;font-size:12px;color:var(--dim)}
+.col{display:grid;gap:10px;align-content:center}
+#sheet{position:fixed;left:0;right:0;bottom:0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));background:#161a1f;border-radius:26px 26px 0 0;box-shadow:0 -12px 40px #000c;transform:translateY(110%);transition:transform .25s}
+#sheet.open{transform:none}
+#sheet h2{margin:0 0 4px;font-size:18px}
+#sheet p{margin:0 0 12px;color:var(--dim);font-size:14px}
+.bar{height:8px;border-radius:4px;background:#2a3038;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;width:0;background:var(--ir)}
+.cnt{font-size:14px;color:var(--dim);margin-bottom:12px}
+.hit{background:var(--ok);color:#052418;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <div class="remote">
+    <div class="win" id="win"></div>
+    <div class="info"><b id="pname">Panasonic</b><span id="hw">Проверяю ИК-порт…</span></div>
+    <button class="pill" id="find">Подобрать код для моего ТВ</button>
+
+    <div class="grid">
+      <button class="k power" data-k="power" aria-label="Питание">⏻</button>
+      <span></span>
+      <button class="k" data-k="mute" aria-label="Без звука">🔇</button>
+    </div>
+
+    <div class="pad">
+      <button class="k u" data-k="up" aria-label="Вверх">▲</button>
+      <button class="k l" data-k="left" aria-label="Влево">◀</button>
+      <button class="k c" data-k="ok">OK</button>
+      <button class="k r" data-k="right" aria-label="Вправо">▶</button>
+      <button class="k d" data-k="down" aria-label="Вниз">▼</button>
+    </div>
+
+    <div class="mid">
+      <div class="rock">
+        <button class="k" data-k="volup" aria-label="Громкость плюс">+</button><span>Звук</span>
+        <button class="k" data-k="voldown" aria-label="Громкость минус">−</button>
+      </div>
+      <div class="col">
+        <button class="k" data-k="home" aria-label="Домой">⌂</button>
+        <button class="k" data-k="back" aria-label="Назад">↩</button>
+      </div>
+      <div class="rock">
+        <button class="k" data-k="chup" aria-label="Канал вверх">+</button><span>Канал</span>
+        <button class="k" data-k="chdown" aria-label="Канал вниз">−</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="sheet" role="dialog" aria-label="Подбор кода">
+  <h2>Подбираю код</h2>
+  <p>Направьте телефон на телевизор. Когда он выключится, нажмите «Выключился».</p>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="cnt" id="cnt"></div>
+  <button class="pill hit" id="hit">Выключился</button>
+  <button class="pill" id="stop">Остановить</button>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const bitsLsb = (v, n) => Array.from({length: n}, (_, i) => (v >> i) & 1);
+const bitsMsb = (v, n) => Array.from({length: n}, (_, i) => (v >> (n - 1 - i)) & 1);
+const lsb = bytes => bytes.flatMap(b => bitsLsb(b, 8));
+function pulse(head, bits, mark, one, zero){
+  const p = [...head]; bits.forEach(b => p.push(mark, b ? one : zero)); p.push(mark); return p;
+}
+const nec = (a, c) => [38000, pulse([9000, 4500], lsb([a, a ^ 255, c, c ^ 255]), 560, 1690, 560)];
+const sam = (a, c) => [38000, pulse([4500, 4500], lsb([a, a, c, c ^ 255]), 560, 1690, 560)];
+const pana = c => [37000, pulse([3500, 1750], [...bitsMsb(0x4004, 16), ...bitsMsb(0x01000000 | (c << 8) | (1 ^ c), 32)], 502, 1244, 400)];
+function sony(n, a, c){
+  const f = [2400, 600];
+  [...bitsLsb(c, 7), ...bitsLsb(a, n - 7)].forEach(b => f.push(b ? 1200 : 600, 600));
+  const sum = f.reduce((x, y) => x + y, 0), out = [];
+  for(let i = 0; i < 3; i++){ out.push(...f); out[out.length - 1] += 45000 - sum; }
+  return [40000, out];
+}
+function rc5(a, c){
+  const lv = [1, 1, 0, ...bitsMsb(a, 5), ...bitsMsb(c, 6)].flatMap(b => b ? [0, 1] : [1, 0]);
+  lv.shift();
+  const p = []; let cur = lv[0], n = 0;
+  lv.forEach(l => { if(l === cur) n++; else { p.push(n * 889); cur = l; n = 1; } });
+  p.push(n * 889); return [36000, p];
+}
+
+const PROFILES = {
+  panasonic: {name:'Panasonic', k:{power:0xBC, volup:0x04, voldown:0x84, mute:0x4C, chup:0x2C, chdown:0xAC}, f:pana},
+  samsung: {name:'Samsung', k:{power:2, volup:7, voldown:0x0B, mute:0x0F, chup:0x12, chdown:0x10, up:0x60, down:0x61, left:0x65, right:0x62, ok:0x68, back:0x58, home:0x79}, f:c => sam(7, c)},
+  lg: {name:'LG', k:{power:0x08, volup:2, voldown:3, mute:9, chup:0, chdown:1, up:0x40, down:0x41, left:7, right:6, ok:0x44, back:0x28, home:0x7C}, f:c => nec(4, c)},
+  sony: {name:'Sony', k:{power:21, volup:18, voldown:19, mute:20, chup:16, chdown:17, up:116, down:117, left:52, right:51, ok:101}, f:c => sony(12, 1, c)},
+  philips: {name:'Philips', k:{power:12, volup:16, voldown:17, mute:13, chup:32, chdown:33}, f:c => rc5(0, c)},
+  toshiba: {name:'Toshiba', k:{power:0x12}, f:c => nec(0x40, c)}
+};
+const necProfile = a => ({name:'NEC, адрес ' + a, k:{power:0x08}, f:c => nec(a, c)});
+
+function store(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+function fetchStore(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function getProfile(id){ return id.startsWith('nec:') ? necProfile(+id.slice(4)) : PROFILES[id]; }
+
+let pid = fetchStore('profile') || 'panasonic';
+if(!getProfile(pid)) pid = 'panasonic';
+function applyProfile(id){
+  pid = id; store('profile', id);
+  const p = getProfile(id);
+  $('#pname').textContent = p.name;
+  document.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('off', !(b.dataset.k in p.k)));
+}
+
+const hasAndroid = () => window.Android && typeof Android.irSend === 'function';
+function irSend(freq, pattern){
+  const w = $('#win'); w.classList.remove('fire'); void w.offsetWidth; w.classList.add('fire');
+  if(hasAndroid()) Android.irSend(freq, pattern.join(','));
+}
+function press(k){
+  if(navigator.vibrate) navigator.vibrate(12);
+  const p = getProfile(pid);
+  if(!(k in p.k)){ $('#hw').textContent = 'Для этого ТВ кнопка недоступна'; return; }
+  const [f, pat] = p.f(p.k[k]); irSend(f, pat);
+}
+
+/* Подбор: по очереди шлём команду «питание» */
+const CANDS = [
+  ...Object.keys(PROFILES).map(id => ({id, label: PROFILES[id].name, send: () => PROFILES[id].f(PROFILES[id].k.power)})),
+  ...Array.from({length: 100}, (_, a) => a).filter(a => a !== 4).map(a => ({id:'nec:' + a, label:'NEC, адрес ' + a, send: () => nec(a, 0x08)}))
+];
+let timer = null, idx = 0;
+function step(){
+  if(idx >= CANDS.length){ stopFind(); $('#hw').textContent = 'Код не найден. Попробуйте ближе к ТВ'; return; }
+  const c = CANDS[idx];
+  $('#bar').style.width = ((idx + 1) / CANDS.length * 100) + '%';
+  $('#cnt').textContent = `Проба ${idx + 1} из ${CANDS.length}: ${c.label}`;
+  const [f, pat] = c.send(); irSend(f, pat); idx++;
+}
+function startFind(){ idx = 0; $('#sheet').classList.add('open'); step(); timer = setInterval(step, 1400); }
+function stopFind(){ clearInterval(timer); timer = null; $('#sheet').classList.remove('open'); }
+$('#find').onclick = startFind;
+$('#stop').onclick = stopFind;
+$('#hit').onclick = () => {
+  const c = CANDS[Math.max(0, idx - 1)];
+  stopFind(); applyProfile(c.id);
+  $('#hw').textContent = 'Код сохранён: ' + getProfile(c.id).name;
+};
+
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => press(b.dataset.k));
+applyProfile(pid);
+$('#hw').textContent = hasAndroid()
+  ? (Android.hasIr() ? 'ИК-порт найден' : 'В этом телефоне нет ИК-порта')
+  : 'Откройте в APK: из браузера ИК недоступен';
+</script>
+</body>
+</html>
